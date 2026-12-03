@@ -35,29 +35,56 @@ export function flipOf(tile: Element): Flip {
 	return f;
 }
 
+// the flipper's current rotateX in [0, 360), from its computed matrix
+function angleOf(card: HTMLElement): number | null {
+	const m = getComputedStyle(card).transform;
+	if (!m || m === "none") return 0;
+	const v = m.match(/\(([^)]+)\)/)?.[1].split(",").map(Number);
+	if (!v) return null;
+	// rotateX: matrix3d m22 = cos, m23 = sin; a 2D matrix(a,b,c,d,e,f) means
+	// it's edge-on or flat, d = cos (sin is lost, but then it's 0 or 180)
+	const [cos, sin] = v.length === 16 ? [v[5], v[6]] : [v[3], 0];
+	const deg = (Math.atan2(sin, cos) * 180) / Math.PI;
+	return deg < 0 ? deg + 360 : deg;
+}
+
 export function flipTo(tile: HTMLElement, back: boolean) {
 	const f = flipOf(tile);
 	if (f.back === back) return;
 	const card = tile.querySelector<HTMLElement>(".tile-flipper");
 	if (!card) return;
-	// where it is now, if it's caught mid-turn
-	let from = back ? 0 : 180;
 	const running = f.anim;
-	if (running && running.playState === "running") {
-		const t = Math.min(1, Number(running.currentTime ?? 0) / FLIP_MS);
-		const eased = t * t * (3 - 2 * t);
-		from = f.back ? eased * 180 : 180 + eased * 180;
-		if (from >= 360) from -= 360;
+	const midTurn = running?.playState === "running";
+	// where it is now, if it's caught mid-turn: read off the card itself,
+	// since a turn that was itself an interruption has its own duration
+	// and starting point
+	let from = back ? 0 : 180;
+	if (midTurn) {
+		const at = angleOf(card);
+		if (at !== null) from = at;
 	}
 	running?.cancel();
 	f.back = back;
 	tile.classList.toggle("is-flipped", back);
 	if (still() || typeof card.animate !== "function") return;
-	const to = back ? 180 : 360;
-	if (from > to) from -= 360;
+	// The front is 0, not 360, even coming round from the back (-180 to
+	// 0): a turn that ends on rotateX(360deg) hands over to the resting
+	// `none` badly in WebKit, which showed a frame of it half turned.
+	const to = back ? 180 : 0;
+	if (!midTurn) {
+		// from rest, always the same way round
+		if (!back) from -= 360;
+	} else if (!back && from > 180) {
+		// caught mid-turn (pointed at and away again quickly): head back
+		// the short way rather than carrying on round, which spun it most
+		// of a full turn every time
+		from -= 360;
+	}
+	const dist = Math.abs(to - from);
+	if (dist < 0.5) return;
 	f.anim = card.animate(
 		[{ transform: `rotateX(${from}deg)` }, { transform: `rotateX(${to}deg)` }],
-		{ duration: FLIP_MS * (Math.abs(to - from) / 180), easing: EASE_IN_OUT }
+		{ duration: FLIP_MS * (dist / 180), easing: EASE_IN_OUT }
 	);
 }
 
