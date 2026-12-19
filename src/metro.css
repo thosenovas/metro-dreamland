@@ -2046,7 +2046,7 @@ a.tile:focus-visible {
    With so little of it there the type is on what's behind, which is dark,
    so it's white whatever the accent.) */
 [data-m-material="acrylic"] .c-accent {
-	--glass: 0.12;
+	--glass: 0.4;
 	--ink: 255, 255, 255;
 }
 
