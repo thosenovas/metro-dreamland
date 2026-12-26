@@ -274,6 +274,9 @@ export async function transition(
 	release();
 	unpress();
 	flags.busy = true;
+	// The weather layer uses this marker for the full transition lifetime.
+	// Unlike m-swapping, it does not control page visibility.
+	root().classList.add("m-transitioning");
 	// what's on both pages stays on screen through all of this (continuum):
 	// taken out of the page before it starts to go
 	// (going on, only what's in the thing that was pressed; going back,
@@ -325,7 +328,7 @@ export async function transition(
 		kept.end();
 		if (mine === turn) {
 			flags.busy = false;
-			root().classList.remove("m-swapping");
+			root().classList.remove("m-swapping", "m-transitioning");
 		}
 	}
 }
