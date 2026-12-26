@@ -6,6 +6,7 @@ import {
 	EASE_OUT,
 	IN_MS,
 	OUT_MS,
+	config,
 	AWAY,
 	TOWARDS,
 	all,
@@ -60,11 +61,12 @@ export function swingOut(
 }
 
 export function swingIn(el: Element, back: boolean, delay = 0, at = hinge(el)) {
+	const fadeAt = Math.min(1, Math.max(0, config.entranceFade.duration / IN_MS));
 	return play(
 		el,
 		[
-			at(back ? TOWARDS : AWAY, { opacity: 0 }),
-			{ opacity: 1, offset: 0.2 },
+			at(back ? TOWARDS : AWAY, { opacity: config.entranceFade.from }),
+			{ opacity: 1, offset: fadeAt },
 			at(0, { opacity: 1 }),
 		],
 		{ duration: IN_MS, delay, easing: EASE_OUT }

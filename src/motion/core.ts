@@ -61,6 +61,15 @@ export interface MetroConfig {
 	 * when no pivot has been drawn yet to say so).
 	 */
 	pivots: string[];
+	/**
+	 * The opacity ramp for pieces entering a page through a turnstile. The
+	 * starting opacity keeps the content visible while the page settles; the
+	 * duration is independent of the page's 3D entrance.
+	 */
+	entranceFade: {
+		from: number;
+		duration: number;
+	};
 }
 
 export const config: MetroConfig = {
@@ -74,6 +83,10 @@ export const config: MetroConfig = {
 	wheelLatch: false,
 	navigation: "pivot",
 	pivots: [],
+	entranceFade: {
+		from: 0,
+		duration: 300,
+	},
 };
 
 /** Set any of MetroConfig. Before startMetro(), or as its argument. */
